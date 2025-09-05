@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Path Traversal Exploitation Guide</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+            --warning: #f39c12;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: var(--light);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 0;
+            position: relative;
+        }
+        
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 5px rgba(0, 0, 0, 0.5);
+            animation: glow 2s infinite alternate;
+        }
+        
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px var(--secondary);
+            }
+            to {
+                text-shadow: 0 0 20px #fff, 0 0 30px var(--secondary), 0 0 40px var(--secondary);
+            }
+        }
+        
+        .subtitle {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+            color: var(--light);
+        }
+        
+        .nav {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .nav-btn {
+            padding: 12px 25px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--light);
+            color: var(--light);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .nav-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-5px);
+        }
+        
+        .content-section {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+            backdrop-filter: blur(10px);
+            display: none;
+            animation: fadeIn 1s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .content-section.active {
+            display: block;
+        }
+        
+        h2 {
+            color: var(--secondary);
+            margin-bottom: 20px;
+            font-size: 2.2rem;
+            border-left: 5px solid var(--secondary);
+            padding-left: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        h3 {
+            color: var(--success);
+            margin: 15px 0;
+            font-size: 1.6rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        p {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        
+        .code-block {
+            background: #2d2d2d;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            border-left: 4px solid var(--accent);
+        }
+        
+        .code-block code {
+            color: #f8f8f2;
+        }
+        
+        .terminal {
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            color: #00ff00;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .terminal::before {
+            content: "Terminal";
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: var(--accent);
+            padding: 5px 10px;
+            border-bottom-right-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .file-system {
+            display: flex;
+            flex-direction: column;
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .directory {
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid var(--secondary);
+            border-radius: 5px;
+            background: rgba(52, 152, 219, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .file {
+            margin: 5px 0 5px 20px;
+            padding: 8px;
+            border: 1px solid var(--success);
+            border-radius: 5px;
+            background: rgba(46, 204, 113, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .animation-container {
+            height: 200px;
+            position: relative;
+            margin: 30px 0;
+            border: 2px solid var(--secondary);
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .moving-object {
+            width: 50px;
+            height: 50px;
+            background: var(--accent);
+            border-radius: 50%;
+            position: absolute;
+            animation: moveObject 10s infinite linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        @keyframes moveObject {
+            0% { top: 10%; left: 5%; }
+            25% { top: 60%; left: 40%; }
+            50% { top: 10%; left: 75%; }
+            75% { top: 60%; left: 40%; }
+            100% { top: 10%; left: 5%; }
+        }
+        
+        .burp-demo {
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            position: relative;
+        }
+        
+        .burp-demo::before {
+            content: "Burp Suite";
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: var(--secondary);
+            padding: 5px 10px;
+            border-bottom-right-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .request {
+            background: #2d2d2d;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            color: #f8f8f2;
+        }
+        
+        .highlight {
+            background: var(--accent);
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        
+        .protection {
+            background: rgba(46, 204, 113, 0.1);
+            border: 1px solid var(--success);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .info-box {
+            background: rgba(243, 156, 18, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .comparison-table th, .comparison-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .comparison-table th {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .comparison-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .file-animation {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .file-icon {
+            width: 80px;
+            height: 100px;
+            background: var(--secondary);
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            animation: float 3s infinite ease-in-out;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .file-icon::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .file-icon i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .burp-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .burp-step {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+        
+        .step-number {
+            background: var(--secondary);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-weight: bold;
+        }
+        
+        .demo-container {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .demo-form {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .demo-input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--secondary);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .demo-button {
+            padding: 10px 20px;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .demo-result {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .vulnerable {
+            border: 2px solid var(--accent);
+        }
+        
+        .secure {
+            border: 2px solid var(--success);
+        }
+        
+        .file-system-lab {
+            display: flex;
+            height: 300px;
+            margin: 30px 0;
+            gap: 20px;
+        }
+        
+        .folder-pane {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            overflow-y: auto;
+        }
+        
+        .file-pane {
+            flex: 2;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .file-content {
+            flex: 1;
+            background: #1a1a1a;
+            border-radius: 5px;
+            padding: 15px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            color: #00ff00;
+        }
+        
+        .tool-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .tool-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .tool-card h4 {
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .hacker {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 3rem;
+            color: var(--accent);
+            animation: bounce 2s infinite;
+            z-index: 100;
+            cursor: pointer;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .treasure {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            font-size: 2rem;
+            color: var(--warning);
+            display: none;
+            z-index: 99;
+        }
+        
+        .burp-simulator {
+            background: #2c3e50;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .burp-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        
+        .burp-tab {
+            padding: 8px 15px;
+            background: #34495e;
+            color: white;
+            border-radius: 5px 5px 0 0;
+            cursor: pointer;
+        }
+        
+        .burp-tab.active {
+            background: #3498db;
+        }
+        
+        .burp-content {
+            background: #1a1a1a;
+            border-radius: 5px;
+            padding: 15px;
+            min-height: 200px;
+        }
+        
+        .payload-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .payload-item {
+            padding: 8px;
+            background: #2d2d2d;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .payload-item:hover {
+            background: #34495e;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            margin-top: 50px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .subtitle {
+                font-size: 1.2rem;
+            }
+            
+            .nav-btn {
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+            
+            .file-animation {
+                flex-direction: column;
+            }
+            
+            .file-system-lab {
+                flex-direction: column;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-folder-tree"></i> Path Traversal Exploitation</h1>
+            <p class="subtitle">Understanding, Exploiting, and Preventing Directory Traversal Vulnerabilities</p>
+            
+            <div class="nav">
+                <button class="nav-btn" data-target="intro"><i class="fas fa-info-circle"></i> Introduction</button>
+                <button class="nav-btn" data-target="how-it-works"><i class="fas fa-cogs"></i> How It Works</button>
+                <button class="nav-btn" data-target="exploitation"><i class="fas fa-bug"></i> Exploitation</button>
+                <button class="nav-btn" data-target="burp"><i class="fas fa-tools"></i> Burp Suite</button>
+                <button class="nav-btn" data-target="encoding"><i class="fas fa-code"></i> Encoding</button>
+                <button class="nav-btn" data-target="prevention"><i class="fas fa-shield-alt"></i> Prevention</button>
+                <button class="nav-btn" data-target="demo"><i class="fas fa-vial"></i> Demo</button>
+            </div>
+        </header>
+        
+        <main>
+            <section id="intro" class="content-section active">
+                <h2><i class="fas fa-info-circle"></i> What is Path Traversal?</h2>
+                <p>Path traversal (also known as directory traversal) is a web security vulnerability that allows an attacker to read arbitrary files on the server that is running an application. This might include application code and data, credentials for back-end systems, and sensitive operating system files.</p>
+                
+                <div class="animation-container">
+                    <div class="moving-object">../</div>
+                </div>
+                
+                <p>In some cases, an attacker might be able to write to arbitrary files on the server, allowing them to modify application data or behavior, and ultimately take full control of the server.</p>
+                
+                <h3><i class="fas fa-exclamation-triangle"></i> Why is it Dangerous?</h3>
+                <p>Path traversal vulnerabilities can lead to:</p>
+                <ul>
+                    <li>Exposure of sensitive system files</li>
+                    <li>Leakage of application source code</li>
+                    <li>Access to credentials and configuration files</li>
+                    <li>Complete system compromise in some scenarios</li>
+                </ul>
+                
+                <div class="terminal">
+                    <p>$ cat /etc/passwd</p>
+                    <p>root:x:0:0:root:/root:/bin/bash</p>
+                    <p>daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin</p>
+                    <p>bin:x:2:2:bin:/bin:/usr/sbin/nologin</p>
+                    <p>...</p>
+                </div>
+                
+                <div class="info-box">
+                    <h3><i class="fas fa-lightbulb"></i> Did You Know?</h3>
+                    <p>Path traversal vulnerabilities are also known as "dot-dot-slash" attacks due to the ../ sequence commonly used in exploits. They are listed in the OWASP Top 10 under A5:2017-Broken Access Control.</p>
+                </div>
+            </section>
+            
+            <section id="how-it-works" class="content-section">
+                <h2><i class="fas fa-cogs"></i> How Path Traversal Works</h2>
+                <p>Path traversal vulnerabilities occur when an application uses user-supplied input to access files or directories on the server without proper validation.</p>
+                
+                <h3><i class="fas fa-code"></i> Basic Example</h3>
+                <p>Consider an application that loads images using a URL parameter:</p>
+                <p class="code-block">https://example.com/loadImage?filename=example.png</p>
+                
+                <p>The application might implement this functionality by appending the filename to a base directory:</p>
+                
+                <div class="code-block">
+                    <code>
+// Vulnerable PHP code<br>
+$file = $_GET['filename'];<br>
+include('/var/www/html/images/' . $file);
+                    </code>
+                </div>
+                
+                <p>An attacker can exploit this by manipulating the filename parameter:</p>
+                <p class="code-block">https://example.com/loadImage?filename=../../../etc/passwd</p>
+                
+                <h3><i class="fas fa-sitemap"></i> Understanding Directory Structure</h3>
+                <p>In Linux systems, the directory structure is hierarchical. The <span class="highlight">../</span> sequence refers to the parent directory.</p>
+                
+                <div class="file-system">
+                    <div class="directory"><i class="fas fa-folder"></i> / (root)</div>
+                    <div class="directory"><i class="fas fa-folder"></i> etc/
+                        <div class="file"><i class="fas fa-file"></i> passwd</div>
+                        <div class="file"><i class="fas fa-file"></i> shadow</div>
+                    </div>
+                    <div class="directory"><i class="fas fa-folder"></i> var/
+                        <div class="directory"><i class="fas fa-folder"></i> www/
+                        <div class="directory"><i class="fas fa-folder"></i> html/
+                        <div class="directory"><i class="fas fa-folder"></i> images/ &larr; Application directory</div>
+                        </div>
+                        </div>
+                    </div>
+                    <div class="directory"><i class="fas fa-folder"></i> home/</div>
+                    <div class="directory"><i class="fas fa-folder"></i> usr/</div>
+                </div>
+                
+                <p>By using <span class="highlight">../../../../</span>, an attacker can navigate from the application directory to the root directory and access any file.</p>
+                
+                <h3><i class="fas fa-desktop"></i> Windows vs Linux Paths</h3>
+                <table class="comparison-table">
+                    <tr>
+                        <th>Feature</th>
+                        <th>Linux</th>
+                        <th>Windows</th>
+                    </tr>
+                    <tr>
+                        <td>Path Separator</td>
+                        <td>Forward slash (/)</td>
+                        <td>Backslash (\)</td>
+                    </tr>
+                    <tr>
+                        <td>Root Directory</td>
+                        <td>/</td>
+                        <td>C:\, D:\, etc.</td>
+                    </tr>
+                    <tr>
+                        <td>Home Directory</td>
+                        <td>/home/username</td>
+                        <td>C:\Users\Username</td>
+                    </tr>
+                    <tr>
+                        <td>Important Files</td>
+                        <td>/etc/passwd, /etc/shadow</td>
+                        <td>C:\Windows\System32\config\SAM</td>
+                    </tr>
+                </table>
+                
+                <div class="file-animation">
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>passwd</span>
+                    </div>
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>shadow</span>
+                    </div>
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>config</span>
+                    </div>
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>SAM</span>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="exploitation" class="content-section">
+                <h2><i class="fas fa-bug"></i> Exploiting Path Traversal Vulnerabilities</h2>
+                <p>Successful exploitation requires understanding the application's file handling and the server's directory structure.</p>
+                
+                <h3><i class="fas fa-tools"></i> Common Techniques</h3>
+                <p>1. <strong>Basic traversal:</strong> Using ../ sequences to traverse directories</p>
+                <p class="code-block">filename=../../../etc/passwd</p>
+                
+                <p>2. <strong>Absolute path injection:</strong> Some applications might be vulnerable to absolute paths</p>
+                <p class="code-block">filename=/etc/passwd</p>
+                
+                <p>3. <strong>Bypassing filters:</strong> Applications might try to filter traversal sequences</p>
+                <p class="code-block">filename=....//....//....//etc/passwd</p>
+                
+                <div class="terminal">
+                    <p>$ curl http://example.com/loadImage?filename=../../../etc/passwd</p>
+                    <p>root:x:0:0:root:/root:/bin/bash</p>
+                    <p>daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin</p>
+                    <p>bin:x:2:2:bin:/bin:/usr/sbin/nologin</p>
+                    <p>...</p>
+                </div>
+                
+                <h3><i class="fas fa-file-alt"></i> Interesting Files to Target</h3>
+                <div class="file-animation">
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>passwd</span>
+                    </div>
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>shadow</span>
+                    </div>
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>config</span>
+                    </div>
+                    <div class="file-icon">
+                        <i class="fas fa-file"></i>
+                        <span>.env</span>
+                    </div>
+                </div>
+                
+                <table class="comparison-table">
+                    <tr>
+                        <th>File</th>
+                        <th>System</th>
+                        <th>Purpose</th>
+                    </tr>
+                    <tr>
+                        <td>/etc/passwd</td>
+                        <td>Linux</td>
+                        <td>User account information</td>
+                    </tr>
+                    <tr>
+                        <td>/etc/shadow</td>
+                        <td>Linux</td>
+                        <td>User passwords (requires root)</td>
+                    </tr>
+                    <tr>
+                        <td>/proc/self/environ</td>
+                        <td>Linux</td>
+                        <td>Environment variables</td>
+                    </tr>
+                    <tr>
+                        <td>C:\Windows\System32\config\SAM</td>
+                        <td>Windows</td>
+                        <td>User passwords database</td>
+                    </tr>
+                    <tr>
+                        <td>.env</td>
+                        <td>Both</td>
+                        <td>Environment variables (often contains API keys)</td>
+                    </tr>
+                    <tr>
+                        <td>~/.bash_history</td>
+                        <td>Linux</td>
+                        <td>Command history of users</td>
+                    </tr>
+                </table>
+                
+                <div class="info-box">
+                    <h3><i class="fas fa-lightbulb"></i> Pro Tip</h3>
+                    <p>When testing for path traversal, don't just try to read /etc/passwd. Also attempt to access application source code, configuration files, and logs that might contain sensitive information.</p>
+                </div>
+            </section>
+            
+            <section id="burp" class="content-section">
+                <h2><i class="fas fa-tools"></i> Using Burp Suite for Exploitation</h2>
+                <p>Burp Suite is a powerful tool for web application security testing. Its Intruder functionality is particularly useful for exploiting path traversal vulnerabilities.</p>
+                
+                <h3><i class="fas fa-list-ol"></i> Step-by-Step Process</h3>
+                
+                <div class="burp-steps">
+                    <div class="burp-step">
+                        <div class="step-number">1</div>
+                        <div>
+                            <p><strong>Intercept the request:</strong> Use Burp Proxy to intercept a request that contains a file parameter.</p>
+                            <div class="burp-demo">
+                                <div class="request">
+                                    GET /loadImage?filename=example.png HTTP/1.1<br>
+                                    Host: example.com<br>
+                                    User-Agent: Mozilla/5.0...<br>
+                                    Accept: image/webp,image/*,*/*;q=0.8
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="burp-step">
+                        <div class="step-number">2</div>
+                        <div>
+                            <p><strong>Send to Intruder:</strong> Right-click and send the request to Intruder.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="burp-step">
+                        <div class="step-number">3</div>
+                        <div>
+                            <p><strong>Configure positions:</strong> Mark the filename parameter as the payload position.</p>
+                            <div class="burp-demo">
+                                <div class="request">
+                                    GET /loadImage?filename=<span class="highlight">§example.png§</span> HTTP/1.1<br>
+                                    Host: example.com<br>
+                                    User-Agent: Mozilla/5.0...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="burp-step">
+                        <div class="step-number">4</div>
+                        <div>
+                            <p><strong>Select payloads:</strong> Use a wordlist of traversal sequences and interesting files. You can find pre-made wordlists on GitHub for path traversal testing.</p>
+                            
+                            <div class="code-block">
+                                <code>
+# Common path traversal payloads<br>
+../../../../etc/passwd<br>
+../../../../etc/shadow<br>
+../../../../windows/win.ini<br>
+....//....//....//etc/passwd<br>
+../../../../etc/passwd%00.png<br>
+                                </code>
+                            </div>
+                            
+                            <p>Popular GitHub wordlists:</p>
+                            <ul>
+                                <li>danielmiessler/SecLists: Traversal and include wordlists</li>
+                                <li>swisskyrepo/PayloadsAllTheThings: Directory traversal section</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="burp-step">
+                        <div class="step-number">5</div>
+                        <div>
+                            <p><strong>Start attack:</strong> Launch the attack and analyze responses for successful file reads.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <h3><i class="fas fa-search"></i> Analyzing Results</h3>
+                <p>Look for responses with:</p>
+                <ul>
+                    <li>Different length than other responses</li>
+                    <li>Different status codes</li>
+                    <li>Content that matches known file structures (like "root:x:0:0:")</li>
+                </ul>
+                
+                <div class="info-box">
+                    <h3><i class="fas fa-lightbulb"></i> Pro Tip</h3>
+                    <p>Use Burp's "Grep - Match" feature to automatically flag responses containing strings like "root:" or "username:" which are commonly found in sensitive files.</p>
+                </div>
+            </section>
+            
+            <section id="encoding" class="content-section">
+                <h2><i class="fas fa-code"></i> Encoding Techniques</h2>
+                <p>Web applications often implement filters to block path traversal attacks. Encoding techniques can help bypass these filters.</p>
+                
+                <h3><i class="fas fa-percent"></i> URL Encoding</h3>
+                <p>Special characters can be encoded to bypass simple filters:</p>
+                <div class="code-block">
+                    <code>
+../ = %2e%2e%2f<br>
+../ = ..%2f<br>
+../ = %2e%2e/<br>
+                    </code>
+                </div>
+                
+                <h3><i class="fas fa-layer-group"></i> Double URL Encoding</h3>
+                <p>Some applications decode input multiple times:</p>
+                <div class="code-block">
+                    <code>
+%2e = %252e<br>
+%2f = %252f<br>
+So ../ becomes %252e%252e%252f
+                    </code>
+                </div>
+                
+                <h3><i class="fas fa-language"></i> UTF-8 Encoding</h3>
+                <p>Unicode encoding can sometimes bypass filters:</p>
+                <div class="code-block">
+                    <code>
+../ = ..%c0%af (Overlong UTF-8 encoding)<br>
+../ = %e0%80%af (Another UTF-8 encoding)
+                    </code>
+                </div>
+                
+                <h3><i class="fas fa-bold"></i> Base64 Encoding</h3>
+                <p>If the application decodes base64, you might use:</p>
+                <div class="code-block">
+                    <code>
+Li4v = ../ (base64 encoded)<br>
+Li4vLi4vLi4vL2V0Yy9wYXNzd2Q = ../../../etc/passwd
+                    </code>
+                </div>
+                
+                <div class="terminal">
+                    <p>$ echo -n "../../../etc/passwd" | base64</p>
+                    <p>Li4vLi4vLi4vL2V0Yy9wYXNzd2Q=</p>
+                </div>
+                
+                <div class="info-box">
+                    <h3><i class="fas fa-lightbulb"></i> Pro Tip</h3>
+                    <p>Try combining multiple encoding techniques. For example, you might URL encode a base64 string or double URL encode UTF-8 characters to bypass sophisticated filters.</p>
+                </div>
+            </section>
+            
+            <section id="prevention" class="content-section">
+                <h2><i class="fas fa-shield-alt"></i> Preventing Path Traversal Vulnerabilities</h2>
+                <p>The most effective way to prevent path traversal vulnerabilities is to avoid passing user-supplied input to filesystem APIs altogether.</p>
+                
+                <h3><i class="fas fa-filter"></i> Input Validation and Sanitization</h3>
+                <p>If you must use user input, implement strict validation:</p>
+                
+                <div class="protection">
+                    <h3><i class="fab fa-python"></i> Python Example</h3>
+                    <div class="code-block">
+                        <code>
+import os
+from pathlib import Path
+
+# Get base directory
+base_dir = Path("/var/www/html/images")
+
+# Get user input
+filename = request.args.get('filename')
+
+# Sanitize the path
+user_path = Path(filename)
+safe_path = base_dir / user_path
+
+# Resolve and check if it's within base directory
+if base_dir.resolve() not in safe_path.resolve().parents:
+    raise ValueError("Invalid path")
+
+# Now safe to use
+with open(safe_path, 'r') as f:
+    content = f.read()
+                        </code>
+                    </div>
+                </div>
+                
+                <div class="protection">
+                    <h3><i class="fab fa-php"></i> PHP Example</h3>
+                    <div class="code-block">
+                        <code>
+$base_dir = "/var/www/html/images/";
+$user_file = $_GET['filename'];
+
+// Remove any directory traversal sequences
+$user_file = str_replace('../', '', $user_file);
+
+// Alternatively, use basename to get only the filename part
+$user_file = basename($user_file);
+
+$full_path = $base_dir . $user_file;
+
+// Check if the resolved path is within the base directory
+if (realpath($full_path) === false || 
+    strpos(realpath($full_path), $base_dir) !== 0) {
+    die("Invalid file path");
+}
+
+// Now safe to include
+include($full_path);
+                        </code>
+                    </div>
+                </div>
+                
+                <div class="protection">
+                    <h3><i class="fab fa-node-js"></i> Node.js Example</h3>
+                    <div class="code-block">
+                        <code>
+const path = require('path');
+const baseDir = '/var/www/html/images/';
+
+app.get('/loadImage', (req, res) => {
+    let filename = req.query.filename;
+    
+    // Sanitize the path
+    let sanitizedPath = path.normalize(filename).replace(/^(\.\.(\/|\\|$))+/g, '');
+    let fullPath = path.join(baseDir, sanitizedPath);
+    
+    // Verify the path is within the base directory
+    if (!fullPath.startsWith(path.resolve(baseDir))) {
+        return res.status(400).send('Invalid path');
+    }
+    
+    // Now safe to send the file
+    res.sendFile(fullPath);
+});
+                        </code>
+                    </div>
+                </div>
+                
+                <div class="protection">
+                    <h3><i class="fab fa-java"></i> Java Example</h3>
+                    <div class="code-block">
+                        <code>
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+public class FileHandler {
+    private static final String BASE_DIR = "/var/www/html/images/";
+    
+    public File getFile(String filename) {
+        // Validate filename
+        if (filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+            throw new IllegalArgumentException("Invalid filename");
+        }
+        
+        Path filePath = Paths.get(BASE_DIR, filename).normalize();
+        
+        // Check if the resolved path is within the base directory
+        if (!filePath.startsWith(Paths.get(BASE_DIR).normalize())) {
+            throw new IllegalArgumentException("Invalid path");
+        }
+        
+        return filePath.toFile();
+    }
+}
+                        </code>
+                    </div>
+                </div>
+                
+                <h3><i class="fas fa-lock"></i> Additional Security Measures</h3>
+                <ul>
+                    <li>Use application-level permissions to restrict file access</li>
+                    <li>Run the application with least privilege principles</li>
+                    <li>Use security scanners to regularly test for vulnerabilities</li>
+                    <li>Implement proper error handling that doesn't reveal path information</li>
+                    <li>Use allowlists of permitted files or file patterns when possible</li>
+                </ul>
+                
+                <div class="info-box">
+                    <h3><i class="fas fa-lightbulb"></i> Defense in Depth</h3>
+                    <p>No single prevention method is 100% effective. Implement multiple layers of defense including input validation, proper server configuration, and regular security testing.</p>
+                </div>
+            </section>
+            
+            <section id="demo" class="content-section">
+                <h2><i class="fas fa-vial"></i> Interactive Demo</h2>
+                <p>Try out path traversal techniques with these interactive demonstrations.</p>
+                
+                <h3><i class="fas fa-bug"></i> Vulnerable File Reader</h3>
+                <p>This demo simulates a vulnerable file reader that doesn't properly validate user input.</p>
+                
+                <div class="demo-container vulnerable">
+                    <p>Enter a filename to read:</p>
+                    <div class="demo-form">
+                        <input type="text" class="demo-input" id="vulnerableInput" value="../../../../etc/passwd" placeholder="Enter filename">
+                        <button class="demo-button" onclick="readFileVulnerable()">Read File</button>
+                    </div>
+                    <div class="demo-result" id="vulnerableResult">
+                        <!-- Result will appear here -->
+                    </div>
+                </div>
+                
+                <h3><i class="fas fa-shield-alt"></i> Secure File Reader</h3>
+                <p>This demo shows a secure implementation that validates the file path.</p>
+                
+                <div class="demo-container secure">
+                    <p>Enter a filename to read:</p>
+                    <div class="demo-form">
+                        <input type="text" class="demo-input" id="secureInput" value="../../../../etc/passwd" placeholder="Enter filename">
+                        <button class="demo-button" onclick="readFileSecure()">Read File</button>
+                    </div>
+                    <div class="demo-result" id="secureResult">
+                        <!-- Result will appear here -->
+                    </div>
+                </div>
+                
+                <h3><i class="fas fa-folder-tree"></i> File System Explorer</h3>
+                <p>Drag the file to simulate path traversal and try to access sensitive files.</p>
+                
+                <div class="file-system-lab">
+                    <div class="folder-pane">
+                        <h4>File System</h4>
+                        <div class="directory"><i class="fas fa-folder"></i> / (root)</div>
+                        <div class="directory"><i class="fas fa-folder"></i> etc/
+                            <div class="file" draggable="true" ondragstart="dragStart(event)" data-file="passwd"><i class="fas fa-file"></i> passwd</div>
+                            <div class="file" draggable="true" ondragstart="dragStart(event)" data-file="shadow"><i class="fas fa-file"></i> shadow</div>
+                        </div>
+                        <div class="directory"><i class="fas fa-folder"></i> var/
+                            <div class="directory"><i class="fas fa-folder"></i> www/
+                            <div class="directory"><i class="fas fa-folder"></i> html/
+                            <div class="directory"><i class="fas fa-folder"></i> images/ &larr; Start here
+                                <div class="file" draggable="true" ondragstart="dragStart(event)" data-file="image1.png"><i class="fas fa-file"></i> image1.png</div>
+                                <div class="file" draggable="true" ondragstart="dragStart(event)" data-file="image2.jpg"><i class="fas fa-file"></i> image2.jpg</div>
+                            </div>
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="file-pane">
+                        <h4>File Content</h4>
+                        <div class="file-content" id="fileContent" ondrop="dropFile(event)" ondragover="allowDrop(event)">
+                            Drag a file here to view its content
+                        </div>
+                    </div>
+                </div>
+                
+                <h3><i class="fas fa-tools"></i> Burp Suite Simulator</h3>
+                <p>Try out different payloads to see how they would work in Burp Intruder.</p>
+                
+                <div class="burp-simulator">
+                    <div class="burp-tabs">
+                        <div class="burp-tab active" onclick="changeBurpTab(0)">Payloads</div>
+                        <div class="burp-tab" onclick="changeBurpTab(1)">Results</div>
+                    </div>
+                    
+                    <div class="burp-content">
+                        <div class="payload-list">
+                            <div class="payload-item" onclick="selectPayload(this)">../../../../etc/passwd</div>
+                            <div class="payload-item" onclick="selectPayload(this)">../../../../etc/shadow</div>
+                            <div class="payload-item" onclick="selectPayload(this)">....//....//....//etc/passwd</div>
+                            <div class="payload-item" onclick="selectPayload(this)">%2e%2e%2f%2e%2e%2f%2e%2e%2fetc/passwd</div>
+                            <div class="payload-item" onclick="selectPayload(this)">..\..\..\..\windows\win.ini</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>Path Traversal Educational Demo | Created for security awareness</p>
+            <p>Remember: Always test on systems you own or have permission to test on.</p>
+        </footer>
+    </div>
+
+    <div class="hacker" onclick="openTreasure()">
+        <i class="fas fa-user-secret"></i>
+    </div>
+
+    <div class="treasure" id="treasure">
+        <i class="fas fa-treasure-chest"></i>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Navigation functionality
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const contentSections = document.querySelectorAll('.content-section');
+            
+            navButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetId = this.getAttribute('data-target');
+                    
+                    // Hide all sections
+                    contentSections.forEach(section => {
+                        section.classList.remove('active');
+                    });
+                    
+                    // Show target section
+                    document.getElementById(targetId).classList.add('active');
+                    
+                    // Update button states
+                    navButtons.forEach(btn => {
+                        btn.style.background = 'rgba(255, 255, 255, 0.1)';
+                    });
+                    this.style.background = 'var(--secondary)';
+                    
+                    // Scroll to top
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                });
+            });
+            
+            // Simple animation for the moving object
+            const movingObject = document.querySelector('.moving-object');
+            const paths = [
+                '../../../etc/passwd',
+                '../../../../etc/shadow',
+                '....//....//....//etc/hosts',
+                '%2e%2e%2f%2e%2e%2f%2e%2e%2fetc/passwd'
+            ];
+            
+            let currentPathIndex = 0;
+            
+            setInterval(() => {
+                movingObject.textContent = paths[currentPathIndex];
+                currentPathIndex = (currentPathIndex + 1) % paths.length;
+            }, 2000);
+            
+            // Add floating animation to file icons
+            const fileIcons = document.querySelectorAll('.file-icon');
+            fileIcons.forEach((icon, index) => {
+                icon.style.animationDelay = `${index * 0.3}s`;
+            });
+        });
+        
+        // Demo functions
+        function readFileVulnerable() {
+            const filename = document.getElementById('vulnerableInput').value;
+            const resultDiv = document.getElementById('vulnerableResult');
+            
+            // Simulate vulnerable file read
+            if (filename.includes('etc/passwd')) {
+                resultDiv.innerHTML = '<p>root:x:0:0:root:/root:/bin/bash</p><p>daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin</p><p>bin:x:2:2:bin:/bin:/usr/sbin/nologin</p><p>...</p><p class="highlight">VULNERABLE: File accessed successfully!</p>';
+            } else if (filename.includes('etc/shadow')) {
+                resultDiv.innerHTML = '<p>root:$6$Tq4WSDgT$Z9R9...:19189:0:99999:7:::</p><p>daemon:*:19189:0:99999:7:::</p><p>...</p><p class="highlight">VULNERABLE: Sensitive file accessed!</p>';
+            } else {
+                resultDiv.innerHTML = '<p>File not found or access denied.</p>';
+            }
+        }
+        
+        function readFileSecure() {
+            const filename = document.getElementById('secureInput').value;
+            const resultDiv = document.getElementById('secureResult');
+            
+            // Simulate secure file read
+            if (filename.includes('..') || filename.includes('/etc/') || filename.includes('\\')) {
+                resultDiv.innerHTML = '<p class="highlight">SECURITY BLOCKED: Path traversal attempt detected!</p><p>Invalid file path attempted.</p>';
+            } else {
+                resultDiv.innerHTML = '<p>File content would be displayed here (if it existed and was accessible).</p>';
+            }
+        }
+        
+        // Drag and drop functions
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+        
+        function dragStart(ev) {
+            ev.dataTransfer.setData("text", ev.target.getAttribute('data-file'));
+        }
+        
+        function dropFile(ev) {
+            ev.preventDefault();
+            const filename = ev.dataTransfer.getData("text");
+            const contentDiv = document.getElementById('fileContent');
+            
+            if (filename === 'passwd') {
+                contentDiv.innerHTML = '<p>root:x:0:0:root:/root:/bin/bash</p><p>daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin</p><p>bin:x:2:2:bin:/bin:/usr/sbin/nologin</p><p>...</p><p class="highlight">SUCCESS: You accessed /etc/passwd!</p>';
+            } else if (filename === 'shadow') {
+                contentDiv.innerHTML = '<p>root:$6$Tq4WSDgT$Z9R9...:19189:0:99999:7:::</p><p>daemon:*:19189:0:99999:7:::</p><p>...</p><p class="highlight">CRITICAL: You accessed /etc/shadow!</p>';
+            } else {
+                contentDiv.innerHTML = `<p>Content of ${filename}</p><p>This is harmless file content.</p>`;
+            }
+        }
+        
+        // Burp simulator functions
+        function changeBurpTab(index) {
+            const tabs = document.querySelectorAll('.burp-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            tabs[index].classList.add('active');
+        }
+        
+        function selectPayload(element) {
+            const payloads = document.querySelectorAll('.payload-item');
+            payloads.forEach(p => p.style.background = '#2d2d2d');
+            element.style.background = '#34495e';
+            
+            // Simulate attack result
+            if (element.textContent.includes('passwd')) {
+                setTimeout(() => {
+                    changeBurpTab(1);
+                    document.querySelector('.burp-content').innerHTML = '<p>Payload: ' + element.textContent + '</p><p>Status: 200</p><p>Length: 1256</p><p>Response contained: root:x:0:0:root:</p><p class="highlight">SUCCESS: File accessed!</p>';
+                }, 500);
+            } else if (element.textContent.includes('shadow')) {
+                setTimeout(() => {
+                    changeBurpTab(1);
+                    document.querySelector('.burp-content').innerHTML = '<p>Payload: ' + element.textContent + '</p><p>Status: 403</p><p>Length: 234</p><p>Response contained: Access denied</p>';
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    changeBurpTab(1);
+                    document.querySelector('.burp-content').innerHTML = '<p>Payload: ' + element.textContent + '</p><p>Status: 404</p><p>Length: 123</p><p>File not found</p>';
+                }, 500);
+            }
+        }
+        
+        // Treasure chest function
+        function openTreasure() {
+            const treasure = document.getElementById('treasure');
+            if (treasure.style.display === 'block') {
+                treasure.style.display = 'none';
+            } else {
+                treasure.style.display = 'block';
+                setTimeout(() => {
+                    treasure.style.display = 'none';
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
